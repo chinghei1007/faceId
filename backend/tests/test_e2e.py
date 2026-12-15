@@ -43,3 +43,13 @@ def test_one_photo_can_store_many_face_occurrences_and_crops(tmp_path, monkeypat
     pipeline.run_job(jid)
     with Session() as s:
         faces=s.query(Face).all(); assert len(faces)==40; assert all(f.crop_path and Path(f.crop_path).exists() for f in faces); assert len({f.detector_confidence for f in faces})>1
+
+def test_cancel_requested_stops_a_job_before_more_files(tmp_path, monkeypatch):
+    source=tmp_path/'cancel'; source.mkdir(); Image.new('RGB',(240,240),(30,50,90)).save(source/'one.jpg')
+    engine=create_engine(f"sqlite:///{tmp_path/'cancel.db'}"); Base.metadata.create_all(engine); Session=sessionmaker(bind=engine)
+    monkeypatch.setattr(pipeline,'SessionLocal',Session)
+    with Session() as s:
+        job=ProcessingJob(source_dir=str(source),batch_key=str(source),cancel_requested=True); s.add(job); s.commit(); jid=job.id
+    pipeline.run_job(jid)
+    with Session() as s:
+        job=s.get(ProcessingJob,jid); assert job.status=='stopped'; assert job.stage=='stopped'; assert job.processed==0

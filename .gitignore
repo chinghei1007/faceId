@@ -17,3 +17,5 @@ storage/*
 *.jpeg
 *.png
 *.heic
+/faceId-v2/data/*
+/faceId-v2/storage/*
